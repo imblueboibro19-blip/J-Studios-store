@@ -1,0 +1,1 @@
+{ "name": "J-Studios Storefront", "short_name": "JS Store", "description": "J-Studios app storefront loading zipped packages from JSstoreshelf.", "start_url": "./", "display": "standalone", "background_color": "#080b12", "theme_color": "#6366f1", "orientation": "portrait", "icons": [ { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }

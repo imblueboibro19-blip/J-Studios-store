@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J-Studios App Storefront</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6366f1">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+    <style>
+        /* Tactile carbon-weave + dot-matrix + subtle grain texture */
+        .storefront-bg {
+            background-color: #080b12;
+            background-image:
+                radial-gradient(ellipse 80% 45% at 50% -5%, rgba(99, 102, 241, 0.22), transparent 65%),
+                radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.08), transparent 45%),
+                radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+                repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 7px),
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 7px);
+            background-size: 100% 100%, 100% 100%, 18px 18px, 14px 14px, 14px 14px;
+        }
+
+        /* Tactile raised panel & card surfaces */
+        .tactile-panel {
+            background: linear-gradient(180deg, rgba(22, 28, 45, 0.92) 0%, rgba(12, 16, 28, 0.96) 100%);
+            box-shadow:
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
+                inset 0 -1px 0 0 rgba(0, 0, 0, 0.65),
+                0 12px 28px -12px rgba(0, 0, 0, 0.75);
+        }
+
+        .tactile-card {
+            background: linear-gradient(165deg, rgba(25, 32, 52, 0.9) 0%, rgba(13, 17, 30, 0.96) 55%, rgba(9, 12, 22, 0.98) 100%);
+            box-shadow:
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+                0 10px 24px -10px rgba(0, 0, 0, 0.8);
+            transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+        }
+
+        .tactile-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(129, 140, 248, 0.45);
+            box-shadow:
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+                0 18px 34px -12px rgba(79, 70, 229, 0.28);
+        }
+
+        .tactile-btn {
+            background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+            box-shadow:
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+                0 4px 12px -3px rgba(79, 70, 229, 0.65);
+        }
+
+        .tactile-btn:hover {
+            background: linear-gradient(180deg, #7477f5 0%, #5850ec 100%);
+        }
+    </style>
+</head>
+<body class="min-h-screen storefront-bg text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200 flex flex-col">
+
+    <!-- Top Navigation & Search Bar -->
+    <header class="sticky top-0 z-30 border-b border-white/10 bg-[#080b12]/85 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl tactile-panel border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-bold text-lg">
+                    JS
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">J-Studios Storefront</h1>
+                    <p class="text-xs text-slate-400">Powered by zipped <code class="text-indigo-300">JSstoreshelf/</code> packages</p>
+                </div>
+            </div>
+
+            <div class="relative w-full sm:w-72">
+                <input
+                    id="searchInput"
+                    type="search"
+                    placeholder="Search apps, categories, devs..."
+                    class="w-full rounded-xl tactile-panel border border-white/10 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-400/60"
+                />
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
+
+        <!-- Category Filter Strip -->
+        <section class="tactile-panel rounded-2xl border border-white/10 p-3.5">
+            <div class="flex items-center justify-between gap-2 mb-2.5 px-1">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Categories</span>
+                <span id="appCountBadge" class="text-xs text-slate-400">Loading...</span>
+            </div>
+            <div id="categoryBar" class="flex flex-wrap gap-2"></div>
+        </section>
+
+        <!-- Status / Error Banner -->
+        <div id="statusBanner" class="hidden tactile-panel rounded-2xl border border-amber-400/30 p-4 text-sm text-amber-200"></div>
+
+        <!-- Apps Grid -->
+        <section>
+            <div id="appsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+    </main>
+
+    <!-- App Details Modal -->
+    <div id="appModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="tactile-panel border border-white/15 rounded-2xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-start justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div id="modalIcon" class="w-14 h-14 rounded-xl border border-white/10 bg-slate-900/90 flex items-center justify-center overflow-hidden shrink-0 text-indigo-300 font-bold text-xl"></div>
+                    <div>
+                        <h2 id="modalTitle" class="text-lg font-bold text-white"></h2>
+                        <p id="modalDev" class="text-xs text-slate-400"></p>
+                    </div>
+                </div>
+                <button id="closeModalBtn" type="button" class="text-slate-400 hover:text-white text-xl leading-none px-1">&times;</button>
+            </div>
+
+            <div id="modalCategories" class="flex flex-wrap gap-1.5"></div>
+            <p id="modalDesc" class="text-sm text-slate-300 leading-relaxed"></p>
+
+            <div class="pt-2 flex items-center justify-between gap-3 border-t border-white/10">
+                <span id="modalApkName" class="text-xs text-slate-400 truncate"></span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="modalExtractApkBtn" type="button" class="bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 text-xs font-medium px-3 py-2 rounded-xl transition">
+                        Save APK
+                    </button>
+                    <a id="modalDownloadBtn" href="#" download class="tactile-btn text-white text-sm font-medium px-4 py-2 rounded-xl">
+                        Download ZIP
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 bg-[#070910]/90 py-5 px-4 sm:px-6 text-xs text-slate-400">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>Storefront location: <code class="text-slate-200">JSstore/index.html</code></span>
+            <span>Zipped packages: <code class="text-slate-200">JSstore/JSstoreshelf/&lt;AppName&gt;.zip</code></span>
+        </div>
+    </footer>
+
+    <script>
+        // Optional fallback list if the host/server does not return a directory listing for JSstoreshelf/
+        // Entries can be archive names (e.g. "Vora AI.zip" or "Vora AI")
+        const FALLBACK_SHELF_ARCHIVES = [];
+
+        const SHELF_DIR = 'JSstoreshelf';
+
+        let allApps = [];
+        let activeCategory = 'All';
+        let searchQuery = '';
+
+        const appsGrid = document.getElementById('appsGrid');
+        const categoryBar = document.getElementById('categoryBar');
+        const appCountBadge = document.getElementById('appCountBadge');
+        const statusBanner = document.getElementById('statusBanner');
+        const searchInput = document.getElementById('searchInput');
+
+        // Modal elements
+        const appModal = document.getElementById('appModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const modalIcon = document.getElementById('modalIcon');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalDev = document.getElementById('modalDev');
+        const modalCategories = document.getElementById('modalCategories');
+        const modalDesc = document.getElementById('modalDesc');
+        const modalApkName = document.getElementById('modalApkName');
+        const modalDownloadBtn = document.getElementById('modalDownloadBtn');
+
+        // CRC32 table for reading stored or deflate zip entries in pure JS without external dependencies
+        const CRC32_TABLE = (() => {
+            const table = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let k = 0; k < 8; k++) {
+                    c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+                }
+                table[i] = c >>> 0;
+            }
+            return table;
+        })();
+
+        function crc32(uint8Array) {
+            let crc = 0xffffffff;
+            for (let i = 0; i < uint8Array.length; i++) {
+                crc = CRC32_TABLE[(crc ^ uint8Array[i]) & 0xff] ^ (crc >>> 8);
+            }
+            return (crc ^ 0xffffffff) >>> 0;
+        }
+
+        function buildShelfUrl(fileName) {
+            return `${SHELF_DIR}/${encodeURIComponent(fileName)}`;
+        }
+
+        async function discoverShelfArchives() {
+            const found = new Set();
+
+            // Attempt to parse an HTML directory listing if the host/server exposes JSstoreshelf/
+            try {
+                const res = await fetch(`${SHELF_DIR}/`, { cache: 'no-store' });
+                if (res.ok) {
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    doc.querySelectorAll('a[href]').forEach(link => {
+                        const href = link.getAttribute('href') || '';
+                        const cleanPath = href.split('?')[0].split('#')[0];
+                        const decoded = decodeURIComponent(cleanPath.split('/').pop() || '').trim();
+                        if (/\.zip$/i.test(decoded)) {
+                            found.add(decoded);
+                        }
+                    });
+                }
+            } catch (err) {
+                // Ignore directory listing errors and rely on fallback entries if provided
+            }
+
+            if (Array.isArray(FALLBACK_SHELF_ARCHIVES)) {
+                FALLBACK_SHELF_ARCHIVES.forEach(entry => {
+                    const trimmed = String(entry || '').trim();
+                    if (!trimmed) return;
+                    found.add(/\.zip$/i.test(trimmed) ? trimmed : `${trimmed}.zip`);
+                });
+            }
+
+            return [...found];
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function findZipEntries(zipBuffer) {
+            const view = new DataView(zipBuffer);
+            const bytes = new Uint8Array(zipBuffer);
+            const decoder = new TextDecoder('utf-8');
+            const entries = [];
+
+            // Locate End of Central Directory record (0x06054b50) from the end of the file
+            const minEocdPos = Math.max(0, bytes.length - 22 - 65535);
+            let eocdOffset = -1;
+            for (let i = bytes.length - 22; i >= minEocdPos; i--) {
+                if (view.getUint32(i, true) === 0x06054b50) {
+                    eocdOffset = i;
+                    break;
+                }
+            }
+            if (eocdOffset === -1) {
+                throw new Error('Invalid ZIP archive (missing EOCD)');
+            }
+
+            const totalEntries = view.getUint16(eocdOffset + 10, true);
+            const cdOffset = view.getUint32(eocdOffset + 16, true);
+            let cursor = cdOffset;
+
+            for (let i = 0; i < totalEntries; i++) {
+                if (cursor + 46 > bytes.length || view.getUint32(cursor, true) !== 0x02014b50) {
+                    break;
+                }
+                const compressionMethod = view.getUint16(cursor + 10, true);
+                const compressedSize = view.getUint32(cursor + 20, true);
+                const uncompressedSize = view.getUint32(cursor + 24, true);
+                const fileNameLen = view.getUint16(cursor + 28, true);
+                const extraLen = view.getUint16(cursor + 30, true);
+                const commentLen = view.getUint16(cursor + 32, true);
+                const localHeaderOffset = view.getUint32(cursor + 42, true);
+
+                const rawName = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + fileNameLen));
+                const cleanName = rawName.replace(/\\/g, '/');
+                const isDir = cleanName.endsWith('/');
+
+                if (!isDir && localHeaderOffset + 30 <= bytes.length && view.getUint32(localHeaderOffset, true) === 0x04034b50) {
+                    const localNameLen = view.getUint16(localHeaderOffset + 26, true);
+                    const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
+                    const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+                    const compressedSlice = bytes.subarray(dataStart, dataStart + compressedSize);
+
+                    entries.push({
+                        name: cleanName,
+                        baseName: cleanName.split('/').pop(),
+                        compressionMethod,
+                        compressedSlice,
+                        uncompressedSize
+                    });
+                }
+
+                cursor += 46 + fileNameLen + extraLen + commentLen;
+            }
+
+            return entries;
+        }
+
+        async function extractEntryBytes(entry) {
+            if (entry.compressionMethod === 0) {
+                return entry.compressedSlice;
+            }
+            if (entry.compressionMethod === 8 && typeof DecompressionStream !== 'undefined') {
+                const ds = new DecompressionStream('deflate-raw');
+                const writer = ds.writable.getWriter();
+                writer.write(entry.compressedSlice);
+                writer.close();
+                const buffer = await new Response(ds.readable).arrayBuffer();
+                return new Uint8Array(buffer);
+            }
+            throw new Error(`Unsupported compression method (${entry.compressionMethod}) in ZIP entry "${entry.name}"`);
+        }
+
+        function parseIndexText(rawText, fallbackName) {
+            const parsed = {};
+            const keyPattern = /\b(name|desc|cate|deve)\s*=\s*/gi;
+            const matches = [...rawText.matchAll(keyPattern)];
+
+            for (let i = 0; i < matches.length; i++) {
+                const key = matches[i][1].toLowerCase();
+                const start = matches[i].index + matches[i][0].length;
+                const end = i + 1 < matches.length ? matches[i + 1].index : rawText.length;
+                const slice = rawText.slice(start, end).trim();
+
+                const values = [...slice.matchAll(/"([^"]*)"|'([^']*)'/g)]
+                    .map(m => (m[1] !== undefined ? m[1] : m[2]).trim())
+                    .filter(Boolean);
+
+                if (values.length > 0) {
+                    parsed[key] = values;
+                } else {
+                    const fallbackVal = slice.replace(/^["']|["']$/g, '').trim();
+                    parsed[key] = fallbackVal ? [fallbackVal] : [];
+                }
+            }
+
+            return {
+                name: (parsed.name && parsed.name[0]) || fallbackName,
+                description: (parsed.desc && parsed.desc[0]) || 'No description provided.',
+                categories: (parsed.cate && parsed.cate.length > 0) ? parsed.cate : ['Uncategorized'],
+                developer: (parsed.deve && parsed.deve[0]) || 'J-Studios'
+            };
+        }
+
+        async function loadSingleApp(archiveFileName) {
+            const cleanArchive = archiveFileName.trim();
+            const baseLabel = cleanArchive.replace(/\.zip$/i, '').trim() || 'App';
+            const archiveUrl = buildShelfUrl(cleanArchive);
+
+            const res = await fetch(archiveUrl, { cache: 'no-store' });
+            if (!res.ok) {
+                throw new Error(`Could not fetch zipped package ${SHELF_DIR}/${cleanArchive}`);
+            }
+
+            const buffer = await res.arrayBuffer();
+            const entries = findZipEntries(buffer);
+
+            // Require both the _JSstoreindex index file and the .apk inside the ZIP archive
+            const indexEntry = entries.find(e => /_JSstoreindex(\.txt)?$/i.test(e.baseName))
+                || entries.find(e => /^JSstore_index(\.txt)?$/i.test(e.baseName));
+            const apkEntry = entries.find(e => /\.apk$/i.test(e.baseName));
+
+            if (!indexEntry && !apkEntry) {
+                throw new Error(`${cleanArchive} must contain both its _JSstoreindex file and .apk inside the ZIP`);
+            }
+            if (!indexEntry) {
+                throw new Error(`${cleanArchive} is missing its _JSstoreindex index file inside the ZIP`);
+            }
+            if (!apkEntry) {
+                throw new Error(`${cleanArchive} is missing its .apk file inside the ZIP`);
+            }
+
+            const indexBytes = await extractEntryBytes(indexEntry);
+            const rawIndex = new TextDecoder('utf-8').decode(indexBytes);
+            const meta = parseIndexText(rawIndex, baseLabel);
+
+            // Optional icon file inside the ZIP archive
+            let iconUrl = '';
+            const iconEntry = entries.find(e => /^icon\.(png|jpe?g|webp)$/i.test(e.baseName));
+            if (iconEntry) {
+                const iconBytes = await extractEntryBytes(iconEntry);
+                const ext = iconEntry.baseName.split('.').pop().toLowerCase();
+                const mime = ext === 'png' ? 'image/png' : (ext === 'webp' ? 'image/webp' : 'image/jpeg');
+                iconUrl = URL.createObjectURL(new Blob([iconBytes], { type: mime }));
+            }
+
+            return {
+                id: cleanArchive,
+                archiveName: cleanArchive,
+                apkName: apkEntry.baseName,
+                apkEntry,
+                indexName: indexEntry.baseName,
+                name: meta.name,
+                description: meta.description,
+                categories: meta.categories,
+                developer: meta.developer,
+                downloadUrl: archiveUrl,
+                iconUrl
+            };
+        }
+
+        function renderCategories() {
+            const categorySet = new Set(['All']);
+            allApps.forEach(app => app.categories.forEach(cat => categorySet.add(cat)));
+
+            if (!categorySet.has(activeCategory)) {
+                activeCategory = 'All';
+            }
+
+            categoryBar.innerHTML = '';
+            [...categorySet].forEach(cat => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isActive = cat === activeCategory;
+                btn.className = isActive
+                    ? 'tactile-btn text-white text-xs font-medium px-3.5 py-1.5 rounded-xl'
+                    : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 text-xs font-medium px-3.5 py-1.5 rounded-xl transition';
+                btn.textContent = cat;
+                btn.addEventListener('click', () => {
+                    activeCategory = cat;
+                    renderCategories();
+                    renderApps();
+                });
+                categoryBar.appendChild(btn);
+            });
+        }
+
+        function getFilteredApps() {
+            const q = searchQuery.trim().toLowerCase();
+            return allApps.filter(app => {
+                const matchesCat = activeCategory === 'All' || app.categories.includes(activeCategory);
+                const matchesSearch = !q ||
+                    app.name.toLowerCase().includes(q) ||
+                    app.description.toLowerCase().includes(q) ||
+                    app.developer.toLowerCase().includes(q) ||
+                    app.categories.some(c => c.toLowerCase().includes(q));
+                return matchesCat && matchesSearch;
+            });
+        }
+
+        function renderIconMarkup(app, sizeClass = 'text-lg') {
+            if (app.iconUrl) {
+                return `<img src="${escapeHtml(app.iconUrl)}" alt="${escapeHtml(app.name)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'${sizeClass}\\'>${escapeHtml(app.name.slice(0, 2).toUpperCase())}</span>'" />`;
+            }
+            return `<span class="${sizeClass}">${escapeHtml(app.name.slice(0, 2).toUpperCase())}</span>`;
+        }
+
+        function renderApps() {
+            const filtered = getFilteredApps();
+            appCountBadge.textContent = `${filtered.length} ${filtered.length === 1 ? 'app' : 'apps'}`;
+            appsGrid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                appsGrid.innerHTML = `
+                    <div class="col-span-full tactile-panel rounded-2xl border border-white/10 p-8 text-center text-sm text-slate-400">
+                        No apps matched your current filter.
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(app => {
+                const card = document.createElement('article');
+                card.className = 'tactile-card rounded-2xl border border-white/10 p-5 flex flex-col justify-between gap-4';
+
+                const catBadges = app.categories
+                    .map(c => `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-400/20">${escapeHtml(c)}</span>`)
+                    .join('');
+
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-12 h-12 rounded-xl border border-white/10 bg-slate-900/90 flex items-center justify-center overflow-hidden shrink-0 text-indigo-300 font-bold">
+                                ${renderIconMarkup(app)}
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <h3 class="font-semibold text-base text-white truncate">${escapeHtml(app.name)}</h3>
+                                <p class="text-xs text-slate-400 truncate">By ${escapeHtml(app.developer)}</p>
+                            </div>
+                        </div>
+
+                        <p class="text-sm text-slate-300 line-clamp-3 leading-relaxed">${escapeHtml(app.description)}</p>
+
+                        <div class="flex flex-wrap gap-1.5 pt-0.5">${catBadges}</div>
+                    </div>
+
+                    <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                        <button type="button" data-open-modal="${escapeHtml(app.id)}" class="text-xs font-medium text-slate-300 hover:text-white px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition">
+                            Details
+                        </button>
+                        <a href="${escapeHtml(app.downloadUrl)}" download="${escapeHtml(app.archiveName)}" class="tactile-btn text-white text-xs font-semibold px-4 py-2 rounded-xl">
+                            Download ZIP
+                        </a>
+                    </div>
+                `;
+
+                card.querySelector('[data-open-modal]').addEventListener('click', () => openModal(app));
+                appsGrid.appendChild(card);
+            });
+        }
+
+        function openModal(app) {
+            modalTitle.textContent = app.name;
+            modalDev.textContent = `Developed by ${app.developer}`;
+            modalDesc.textContent = app.description;
+            modalApkName.textContent = `${app.archiveName} • ${app.apkName} + ${app.indexName}`;
+            modalDownloadBtn.href = app.downloadUrl;
+            modalDownloadBtn.setAttribute('download', app.archiveName);
+            modalExtractApkBtn.onclick = async () => {
+                try {
+                    const apkBytes = await extractEntryBytes(app.apkEntry);
+                    const blob = new Blob([apkBytes], { type: 'application/vnd.android.package-archive' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = app.apkName;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1500);
+                } catch (err) {
+                    statusBanner.classList.remove('hidden');
+                    statusBanner.innerHTML = `<strong>Extract error:</strong> ${escapeHtml(err.message || 'Could not extract APK')}`;
+                }
+            };
+            modalIcon.innerHTML = renderIconMarkup(app, 'text-xl');
+            modalCategories.innerHTML = app.categories
+                .map(c => `<span class="px-2.5 py-0.5 rounded-lg text-xs font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-400/20">${escapeHtml(c)}</span>`)
+                .join('');
+
+            appModal.classList.remove('hidden');
+            appModal.classList.add('flex');
+        }
+
+        function closeModal() {
+            appModal.classList.add('hidden');
+            appModal.classList.remove('flex');
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        appModal.addEventListener('click', (e) => {
+            if (e.target === appModal) closeModal();
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value || '';
+            renderApps();
+        });
+
+        async function initStorefront() {
+            const loaded = [];
+            const errors = [];
+            const shelfArchives = await discoverShelfArchives();
+
+            if (shelfArchives.length === 0) {
+                allApps = [];
+                renderCategories();
+                renderApps();
+                statusBanner.classList.remove('hidden');
+                statusBanner.innerHTML = `<strong>Empty shelf:</strong> No <code>.zip</code> app packages found in <code>${escapeHtml(SHELF_DIR)}/</code>. Zip each app with its <code>_JSstoreindex.txt</code> file inside <code>JSstore/${escapeHtml(SHELF_DIR)}/</code> (and add archive names to <code>FALLBACK_SHELF_ARCHIVES</code> if your host disables directory listings).`;
+                return;
+            }
+
+            for (const archive of shelfArchives) {
+                try {
+                    const app = await loadSingleApp(archive);
+                    loaded.push(app);
+                } catch (err) {
+                    errors.push(err.message || `Failed to load ${archive}`);
+                }
+            }
+
+            allApps = loaded;
+            renderCategories();
+            renderApps();
+
+            if (errors.length > 0) {
+                statusBanner.classList.remove('hidden');
+                statusBanner.innerHTML = `<strong>Store notice:</strong> ${errors.map(escapeHtml).join(' &bull; ')}`;
+            } else {
+                statusBanner.classList.add('hidden');
+            }
+        }
+
+        initStorefront();
+    </script>
+</body>
+</html>
